@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>💪 90 Dagen Challenge – Jasper</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #22C55E;
+      --primary-dark: #16A34A;
+      --primary-light: #4ADE80;
+      --secondary: #3B82F6;
+      --accent: #F97316;
+      --danger: #EF4444;
+      --purple: #8B5CF6;
+      --pink: #EC4899;
+      --bg: #0D1117;
+      --bg-card: #161B22;
+      --bg-card-2: #21262D;
+      --border: #30363D;
+      --text: #E6EDF3;
+      --text-muted: #8B949E;
+      --nav-h: 68px;
+      --r: 12px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── App shell ── */
+    .app { max-width: 480px; margin: 0 auto; padding-bottom: calc(var(--nav-h) + 16px); min-height: 100vh; position: relative; }
+
+    /* ── Header ── */
+    .header {
+      background: rgba(13,17,23,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 12px 16px;
+      position: sticky; top: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header-title {
+      font-size: 1.05rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .day-chip {
+      background: var(--primary); color: #000; font-weight: 700;
+      font-size: 0.72rem; padding: 4px 11px; border-radius: 20px; letter-spacing: 0.03em;
+    }
+
+    /* ── Pages ── */
+    .page { display: none; padding: 14px; animation: fadeUp 0.22s ease; }
+    .page.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── Bottom nav ── */
+    .nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; height: var(--nav-h);
+      background: rgba(22,27,34,0.97); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); display: flex; z-index: 200;
+    }
+    .nav-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 3px; background: none; border: none;
+      cursor: pointer; color: var(--text-muted); font-family: inherit;
+      font-size: 0.62rem; font-weight: 500; transition: color 0.18s;
+      padding-bottom: 2px;
+    }
+    .nav-btn .ni { font-size: 1.35rem; transition: transform 0.18s; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn.active .ni { transform: scale(1.12); }
+
+    /* ── Cards ── */
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; margin-bottom: 11px; }
+    .card-title { font-size: 0.67rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted); margin-bottom: 11px; }
+
+    /* ── Progress ring ── */
+    .ring-wrap { position: relative; width: 88px; height: 88px; flex-shrink: 0; }
+    .ring-wrap svg { transform: rotate(-90deg); }
+    .ring-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-num { font-size: 1.55rem; font-weight: 800; color: var(--primary); line-height: 1; }
+    .ring-sub { font-size: 0.52rem; color: var(--text-muted); }
+
+    /* ── Progress bar ── */
+    .pbar { background: var(--bg-card-2); border-radius: 6px; height: 7px; overflow: hidden; margin-top: 5px; }
+    .pbar-fill { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+    .pbar-green { background: linear-gradient(90deg, var(--primary), var(--primary-light)); }
+    .pbar-orange { background: linear-gradient(90deg, var(--accent), #FBBF24); }
+    .pbar-blue { background: linear-gradient(90deg, var(--secondary), #60A5FA); }
+    .pbar-purple { background: linear-gradient(90deg, var(--purple), #A78BFA); }
+
+    /* ── Stats grid ── */
+    .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 11px; }
+    .sgrid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .sitem { background: var(--bg-card-2); border-radius: 10px; padding: 12px 10px; text-align: center; }
+    .sval { font-size: 1.4rem; font-weight: 800; }
+    .slabel { font-size: 0.62rem; color: var(--text-muted); margin-top: 2px; }
+    .sunit { font-size: 0.75rem; font-weight: 400; }
+
+    /* ── Macro grid ── */
+    .mgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .mitem { background: var(--bg-card-2); border-radius: 10px; padding: 10px 6px; text-align: center; }
+    .mval { font-size: 1.1rem; font-weight: 700; }
+    .mlabel { font-size: 0.58rem; color: var(--text-muted); margin-top: 2px; }
+    .mtarget { font-size: 0.52rem; color: var(--text-muted); }
+    .mitem.p .mval { color: var(--primary); }
+    .mitem.k .mval { color: var(--accent); }
+    .mitem.v .mval { color: var(--pink); }
+
+    /* ── Weight display ── */
+    .wdisplay { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .wbig { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+    .wsmall { font-size: 0.8rem; }
+
+    /* ── Training card ── */
+    .tname { font-size: 1rem; font-weight: 700; margin-bottom: 2px; }
+    .tsub { font-size: 0.72rem; color: var(--text-muted); }
+    .ex-list { list-style: none; margin-top: 10px; }
+    .ex-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+    .ex-item:last-child { border-bottom: none; }
+    .ex-sets { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; margin-left: 8px; }
+
+    /* ── Motivation ── */
+    .moti-card { background: linear-gradient(135deg, #0d1a0d, #0a1520); border-color: var(--primary-dark) !important; }
+    .quote { font-size: 0.93rem; line-height: 1.65; font-style: italic; margin-bottom: 8px; }
+    .quote-by { font-size: 0.68rem; color: var(--primary); font-weight: 700; }
+
+    /* ── Forms ── */
+    .fgroup { margin-bottom: 13px; }
+    .flabel { display: block; font-size: 0.72rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 500; }
+    .finput {
+      width: 100%; background: var(--bg-card-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; color: var(--text); font-size: 0.88rem;
+      font-family: inherit; transition: border-color 0.18s; outline: none;
+    }
+    .finput:focus { border-color: var(--primary); }
+    .finput::placeholder { color: var(--text-muted); }
+    textarea.finput { resize: vertical; min-height: 75px; }
+    .frow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .frow3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+
+    /* ── Toggle buttons ── */
+    .tgroup { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tbtn {
+      flex: 1; min-width: 90px; padding: 11px 8px;
+      border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg-card-2); color: var(--text-muted);
+      cursor: pointer; font-family: inherit; font-size: 0.78rem;
+      text-align: center; transition: all 0.18s; line-height: 1.3;
+    }
+    .tbtn .ti { font-size: 1.15rem; display: block; margin-bottom: 3px; }
+    .tbtn.on { border-color: var(--primary); background: rgba(34,197,94,0.1); color: var(--primary); }
+    .tbtn.quality { min-width: auto; flex: 1; font-size: 0.72rem; }
+
+    /* ── Buttons ── */
+    .btn { display: block; width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--primary); color: #000; font-weight: 700; font-size: 0.9rem; font-family: inherit; cursor: pointer; transition: background 0.18s, transform 0.1s; }
+    .btn:hover { background: var(--primary-light); }
+    .btn:active { transform: scale(0.98); }
+    .btn-sec { background: var(--bg-card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sec:hover { background: var(--border); }
+    .btn-sm { padding: 8px 14px; font-size: 0.8rem; width: auto; display: inline-block; }
+
+    /* ── Banners ── */
+    .banner { border-radius: var(--r); padding: 12px 14px; margin-bottom: 11px; display: flex; align-items: center; gap: 11px; }
+    .banner-warn { background: rgba(59,130,246,0.08); border: 1px solid var(--secondary); }
+    .banner-ok { background: rgba(34,197,94,0.08); border: 1px solid var(--primary); color: var(--primary); font-size: 0.82rem; }
+    .banner-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .banner-text { font-size: 0.78rem; line-height: 1.45; }
+    .banner-text strong { color: var(--secondary); }
+
+    /* ── Week grid ── */
+    .wgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+    .wday { background: var(--bg-card-2); border-radius: 8px; padding: 7px 3px; text-align: center; border: 1px solid var(--border); }
+    .wday.today { border-color: var(--primary); background: rgba(34,197,94,0.1); }
+    .wday .dn { font-size: 0.5rem; color: var(--text-muted); margin-bottom: 2px; }
+    .wday .de { font-size: 0.95rem; margin: 3px 0; }
+    .wday .dt { font-size: 0.45rem; color: var(--text-muted); }
+
+    /* ── Tip cards ── */
+    .tipcard { border-left: 3px solid var(--primary); border-radius: 0 9px 9px 0; padding: 10px 11px; margin-bottom: 8px; background: var(--bg-card-2); font-size: 0.8rem; color: var(--text-muted); line-height: 1.55; }
+    .tipcard.cardio { border-color: var(--secondary); }
+    .tipcard.food { border-color: var(--accent); }
+    .tipcard.rest { border-color: var(--purple); }
+    .tipcard.warn { border-color: var(--danger); }
+
+    /* ── Section header ── */
+    .sh { font-size: 1.15rem; font-weight: 800; margin-bottom: 3px; }
+    .sd { font-size: 0.73rem; color: var(--text-muted); margin-bottom: 14px; }
+
+    /* ── Settings row ── */
+    .srow { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .srow:last-child { border-bottom: none; }
+    .srow-text .sl { font-size: 0.85rem; font-weight: 600; }
+    .srow-text .ss { font-size: 0.7rem; color: var(--text-muted); }
+    .switch { position: relative; width: 42px; height: 23px; flex-shrink: 0; }
+    .switch input { display: none; }
+    .sw-slider { position: absolute; inset: 0; background: var(--border); border-radius: 23px; cursor: pointer; transition: background 0.2s; }
+    .sw-slider::before { content: ''; position: absolute; width: 17px; height: 17px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: transform 0.2s; }
+    .switch input:checked + .sw-slider { background: var(--primary); }
+    .switch input:checked + .sw-slider::before { transform: translateX(19px); }
+
+    /* ── Chart ── */
+    .chart-wrap { position: relative; height: 190px; margin-top: 8px; }
+
+    /* ── Toast ── */
+    .toast { position: fixed; bottom: calc(var(--nav-h) + 18px); left: 50%; transform: translateX(-50%); background: var(--primary); color: #000; padding: 9px 20px; border-radius: 20px; font-weight: 700; font-size: 0.82rem; opacity: 0; transition: opacity 0.25s; z-index: 999; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 16px rgba(34,197,94,0.4); }
+    .toast.show { opacity: 1; }
+
+    /* ── Milestone badge ── */
+    .mbadge { display: inline-flex; align-items: center; gap: 6px; background: rgba(249,115,22,0.1); border: 1px solid var(--accent); border-radius: 20px; padding: 5px 12px; font-size: 0.75rem; color: var(--accent); font-weight: 700; margin-bottom: 11px; }
+
+    /* ── Nutrition table ── */
+    .ntable { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .ntable td { padding: 8px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .ntable td:first-child { width: 26px; }
+    .ntable td:last-child { text-align: right; color: var(--primary); font-weight: 600; font-size: 0.75rem; white-space: nowrap; padding-left: 8px; }
+    .ntable tr:last-child td { border-bottom: none; }
+    .ntable .meal-name { font-weight: 600; }
+    .ntable .meal-detail { color: var(--text-muted); font-size: 0.72rem; }
+
+    /* ── Calendar dots ── */
+    .caldots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .cdot { width: 27px; height: 27px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.58rem; border: 1px solid var(--border); background: var(--bg-card-2); color: var(--text-muted); cursor: default; }
+    .cdot.done { background: var(--primary); color: #000; font-weight: 700; border-color: var(--primary); }
+    .cdot.today { background: var(--secondary); color: #fff; border-color: var(--secondary); }
+    .cdot.rest { background: rgba(139,92,246,0.2); border-color: var(--purple); color: var(--purple); }
+    .cdot.future { opacity: 0.3; }
+
+    /* ── Streak ── */
+    .streak-box { display: flex; align-items: center; gap: 8px; }
+    .streak-n { font-size: 2rem; font-weight: 900; color: var(--accent); line-height: 1; }
+    .streak-l { font-size: 0.65rem; color: var(--text-muted); }
+
+    /* ── Responsive ── */
+    @media (min-width: 481px) {
+      .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+      .nav { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    }
+
+    /* ── OKR block ── */
+    .okr { background: var(--bg-card-2); border-radius: 10px; padding: 11px 13px; margin-bottom: 9px; }
+    .okr-title { font-size: 0.78rem; font-weight: 700; margin-bottom: 5px; }
+    .okr-text { font-size: 0.75rem; color: var(--text-muted); line-height: 1.55; }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+    /* ── Smooth inputs on mobile ── */
+    input[type="number"] { -moz-appearance: textfield; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="header">
+    <span class="header-title">💪 90 Dagen Challenge</span>
+    <span class="day-chip" id="hDay">Dag 1</span>
+  </header>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- PAGES -->
+  <div class="page active" id="page-dashboard"></div>
+  <div class="page" id="page-today"></div>
+  <div class="page" id="page-progress"></div>
+  <div class="page" id="page-schedule"></div>
+  <div class="page" id="page-tips"></div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="go('dashboard')"><span class="ni">🏠</span>Overzicht</button>
+    <button class="nav-btn" onclick="go('today')"><span class="ni">📝</span>Vandaag</button>
+    <button class="nav-btn" onclick="go('progress')"><span class="ni">📊</span>Voortgang</button>
+    <button class="nav-btn" onclick="go('schedule')"><span class="ni">🗓️</span>Schema</button>
+    <button class="nav-btn" onclick="go('tips')"><span class="ni">💡</span>Tips</button>
+  </nav>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════
+const START_DATE    = new Date('2026-03-08T00:00:00');
+const TOTAL_DAYS    = 90;
+const START_WEIGHT  = 111;
+const GOAL_MIN      = 100;
+const GOAL_MAX      = 105;
+const KCAL_GOAL     = 2000;
+const PROT_GOAL     = 175;
+const CARB_GOAL     = 150;
+const FAT_GOAL      = 78;
+const STEPS_GOAL    = 8000;
+const SLEEP_GOAL    = 7.5;
+
+// ═══════════════════════════════════════════════════════
+// TRAINING SCHEMA
+// ═══════════════════════════════════════════════════════
+const TRAINING = {
+  0: {
+    name: 'Pull (Licht)', emoji: '💪', color: '#3B82F6', isRest: false,
+    desc: 'Rug & biceps – focus op spiergevoel, lichte gewichten',
+    exercises: [
+      { n: 'Lat pulldown', s: '3 × 12 reps' },
+      { n: 'Cable row', s: '3 × 15 reps' },
+      { n: 'Rear delt fly', s: '3 × 20 reps' },
+      { n: 'Dumbbell curl', s: '3 × 15 reps' },
+      { n: '🫀 Cardio', s: '30 min @ 120–135 bpm' }
+    ]
+  },
+  1: {
+    name: 'Rust + Wandelen', emoji: '🚶', color: '#8B5CF6', isRest: true,
+    desc: 'Actief herstel – minstens 8.000 stappen, stretch & mobiliteit',
+    exercises: [
+      { n: 'Wandeling', s: '8.000+ stappen' },
+      { n: 'Stretchoefeningen', s: '10–15 min' },
+      { n: 'Mobiliteitswerk', s: 'Optioneel' }
+    ]
+  },
+  2: {
+    name: 'Push', emoji: '🏋️', color: '#22C55E', isRest: false,
+    desc: 'Borst, schouders & triceps – zware trainingsdag',
+    exercises: [
+      { n: 'Bench press', s: '4 × 10 reps' },
+      { n: 'Dumbbell shoulder press', s: '3 × 12 reps' },
+      { n: 'Incline dumbbell press', s: '3 × 12 reps' },
+      { n: 'Lateral raises', s: '3 × 15 reps' },
+      { n: 'Overhead tricep extension', s: '3 × 15 reps' },
+      { n: 'Tricep pushdowns', s: '3 × 15 reps' },
+      { n: '🫀 Cardio', s: '30 min @ 120–135 bpm' }
+    ]
+  },
+  3: {
+    name: 'Rust + Wandelen', emoji: '🚶', color: '#8B5CF6', isRest: true,
+    desc: 'Actief herstel – minstens 8.000 stappen, stretch & mobiliteit',
+    exercises: [
+      { n: 'Wandeling', s: '8.000+ stappen' },
+      { n: 'Stretchoefeningen', s: '10–15 min' },
+      { n: 'Mobiliteitswerk', s: 'Optioneel' }
+    ]
+  },
+  4: {
+    name: 'Pull', emoji: '💪', color: '#3B82F6', isRest: false,
+    desc: 'Rug & biceps – zware trainingsdag',
+    exercises: [
+      { n: 'Lat pulldown', s: '4 × 12 reps' },
+      { n: 'Seated cable row', s: '3 × 12 reps' },
+      { n: 'Dumbbell row', s: '3 × 12 reps' },
+      { n: 'Face pulls', s: '3 × 15 reps' },
+      { n: 'Barbell curl', s: '3 × 12 reps' },
+      { n: 'Hammer curls', s: '3 × 15 reps' },
+      { n: '🫀 Cardio', s: '30 min @ 120–135 bpm' }
+    ]
+  },
+  5: {
+    name: 'Legs', emoji: '🦵', color: '#F97316', isRest: false,
+    desc: 'Benen – hoog volume, focus op techniek',
+    exercises: [
+      { n: 'Leg press', s: '4 × 12 reps' },
+      { n: 'Romanian deadlift', s: '3 × 12 reps' },
+      { n: 'Leg extension', s: '3 × 15 reps' },
+      { n: 'Leg curl', s: '3 × 15 reps' },
+      { n: 'Calf raises', s: '4 × 15 reps' },
+      { n: 'Hip abduction', s: '3 × 15 reps' },
+      { n: '🫀 Cardio', s: '30 min @ 120–135 bpm' }
+    ]
+  },
+  6: {
+    name: 'Push (Licht)', emoji: '🏋️', color: '#22C55E', isRest: false,
+    desc: 'Borst, schouders & triceps – lichtere belasting',
+    exercises: [
+      { n: 'Machine chest press', s: '3 × 15 reps' },
+      { n: 'Dumbbell shoulder press', s: '3 × 15 reps' },
+      { n: 'Cable lateral raises', s: '3 × 20 reps' },
+      { n: 'Tricep pushdowns', s: '3 × 20 reps' },
+      { n: 'Overhead tricep extension', s: '3 × 20 reps' },
+      { n: '🫀 Cardio', s: '30 min @ 120–135 bpm' }
+    ]
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+// MOTIVATIONAL QUOTES (30 unieke quotes, herhalend)
+// ═══════════════════════════════════════════════════════
+const QUOTES = [
+  { q: 'Elke dag een beetje beter is het geheim van grote veranderingen.', a: 'Dag 1 herinnering' },
+  { q: 'Jouw toekomstige zelf bedankt je voor wat je vandaag doet.', a: 'Hou vol' },
+  { q: 'Het gaat niet om perfectie — het gaat om consistentie.', a: 'Mindset' },
+  { q: 'Sterk zijn is een keuze die je elke dag opnieuw maakt.', a: 'Mentaliteit' },
+  { q: 'Progress, geen perfectie. Dat is het enige doel dat telt.', a: 'Perspectief' },
+  { q: 'Rust is productief. Herstel ís training.', a: 'Hersteldag' },
+  { q: 'Je bent sterker dan je excuses. Altijd.', a: 'Focus' },
+  { q: 'Eén training tegelijk. Eén maaltijd tegelijk. Eén dag tegelijk.', a: 'Strategie' },
+  { q: '111 kg naar 100 kg: elke 100 gram is een overwinning.', a: 'Motivatie' },
+  { q: 'Je gym-sessie duurt slechts 1% van je dag. Ga.', a: 'Actie' },
+  { q: 'Voeding is brandstof. Eet om te presteren, niet om te troosten.', a: 'Voedingsmindset' },
+  { q: 'Elke stap telt — letterlijk. 8.000 stappen bouwt een nieuw lichaam.', a: 'Stappengoal' },
+  { q: 'Een goed slaapritme is je geheime superkracht bij 47.', a: 'Herstel tip' },
+  { q: 'Het enige slechte workout is de workout die je niet deed.', a: 'Training' },
+  { q: 'Je lichaam kan bijna alles. Overtuig eerst je geest.', a: 'Mentaal' },
+  { q: 'Kleine beslissingen, elke dag. Dát zijn de grote veranderingen.', a: 'Strategie' },
+  { q: 'De schaal is slechts één maatstaf. Hoe voel je je vandaag?', a: 'Perspectief' },
+  { q: '175 gram eiwit per dag is je spierbehouds-fundament. Houd het vol.', a: 'Voeding tip' },
+  { q: 'Een rustdag nemen is net zo dapper als trainen.', a: 'Herstel tip' },
+  { q: 'Cardio in de vetverbrandingszone: geduldig, consistent, effectief.', a: 'Cardio' },
+  { q: 'Elk kilo dat je verliest, is minder druk op je gewrichten en hart.', a: 'Gezondheid' },
+  { q: 'Slaap is gratis. Maar de effecten zijn goud waard.', a: 'Slaap' },
+  { q: 'Je bent op weg naar 100 kg. Dat is geen vraag — dat is een plan.', a: 'Zelfvertrouwen' },
+  { q: 'Skyr, kwark, kipfilet: simpele voeding, krachtige resultaten.', a: 'Voeding' },
+  { q: 'Push dag: borst, schouders, triceps. Duw die grenzen letterlijk opzij.', a: 'Push training' },
+  { q: 'Pull dag: rug en biceps. Trek jezelf omhoog naar je doel.', a: 'Pull training' },
+  { q: 'Leg dag overslaan? Nooit. De grootste spieren verbranden de meeste calorieën.', a: 'Leg dag' },
+  { q: 'Je bent 47 met de discipline van een atleet. Dat is zeldzaam.', a: 'Leeftijd & kracht' },
+  { q: 'Hoe je traint is hoe je leeft. Met intentie en consistentie.', a: 'Levensstijl' },
+  { q: 'Dag na dag. Week na week. Dat is het enige geheim dat werkt.', a: 'Consistentie' },
+];
+
+// ═══════════════════════════════════════════════════════
+// DAILY TIPS PER CATEGORY
+// ═══════════════════════════════════════════════════════
+const TIPS = {
+  training: [
+    'Focus op techniek boven gewicht. Met 10–15 reps train je veilig en effectief op jouw leeftijd.',
+    'Warm altijd 5–10 minuten op voor je training begint. Dit verlaagt blessurerisico enorm.',
+    'Progressive overload: probeer elke week een extra herhaling of ietsje meer gewicht.',
+    'Compound oefeningen eerst (bench press, row, leg press), isolatie achteraan.',
+    'Rust 60–90 sec tussen sets. Dit houdt je hartslag verhoogd en verbrandt meer vet.',
+    'Noteer je gewichten per oefening zodat je progressie kunt bijhouden.',
+    'Lichte weekend-trainingen houden het ritme hoog zonder overbelasting.',
+  ],
+  cardio: [
+    'Hartslagzone 2 (120–135 bpm) is ideaal voor vetverbranding zonder spierverlies.',
+    '30 minuten steady-state cardio na krachtraining is de perfecte combinatie.',
+    'Dagelijkse wandeling telt mee! 8.000+ stappen houdt je metabolisme de hele dag actief.',
+    'Varieer tussen loopband, fiets en crosstrainer om het interessant te houden.',
+    'Bij 120–135 bpm kun je net een gesprek voeren. Dat is de juiste intensiteit.',
+    'Cardio na krachtraining maximaliseert vetverbranding — je glycogeenvoorraden zijn al aangesproken.',
+    'Zelfs op rustdagen: wandelen telt als actief herstel én stappengoal.',
+  ],
+  food: [
+    'Eiwit bij elke maaltijd: dit beschermt je spieren tijdens een calorietekort.',
+    'Bereid je maaltijden voor. Succes begint niet in de gym, maar in de keuken.',
+    'Drink 2,5–3 liter water per dag. Dorst kan honger maskeren.',
+    'Eet je groenten eerst bij het avondeten — ze geven volume met minimale calorieën.',
+    'Skyr en kwark zijn topkeuzes: hoog eiwit, laag vet, weinig calorieën.',
+    'Houd je aan 2000 kcal. Met jouw training (800–1000 kcal verbrand) is dit al een flink tekort.',
+    'Noten zijn calorierijk! Meet je portie (±30g) en reken het in.',
+    'Aardappels boven rijst of pasta als koolhydraat: vullend, voedzaam en matig calorierijk.',
+  ],
+  recovery: [
+    '7–8 uur slaap is geen luxe — het is de periode waarin je spieren groeien en vet verbrandt.',
+    'Gebruik rustdagen actief: wandelen, stretchen, mobiliteitswerk.',
+    'Op jouw leeftijd (47) is herstel minstens even belangrijk als de training zelf.',
+    'Magnesium \'s avonds kan slaapkwaliteit en spierherstel verbeteren.',
+    'Foam rolling na training kan spierpijn de volgende dag verminderen.',
+    'Luister naar je lichaam. Pijn is een signaal, geen trofee.',
+    'Koud afspoelen (30 sec) na training kan ontsteking en spierpijn verminderen.',
+  ],
+};
+
+// ═══════════════════════════════════════════════════════
+// DATA STORAGE
+// ═══════════════════════════════════════════════════════
+const DB = {
+  KEY: 'jasper_90d_v3',
+  get() {
+    try {
+      const s = localStorage.getItem(this.KEY);
+      return s ? JSON.parse(s) : this.defaults();
+    } catch { return this.defaults(); }
+  },
+  save(d) { try { localStorage.setItem(this.KEY, JSON.stringify(d)); } catch {} },
+  defaults() { return { logs: {}, settings: { notif: false, exportDate: null } }; },
+  getLog(dk) { return this.get().logs[dk] || null; },
+  saveLog(dk, log) { const d = this.get(); d.logs[dk] = log; this.save(d); },
+  allLogs() { return this.get().logs; },
+  settings() { return this.get().settings; },
+  saveSetting(k, v) { const d = this.get(); d.settings[k] = v; this.save(d); },
+};
+
+// ═══════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════
+function dayNum() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const s = new Date(START_DATE); s.setHours(0,0,0,0);
+  return Math.max(1, Math.min(TOTAL_DAYS, Math.floor((today - s) / 86400000) + 1));
+}
+function dk(date = new Date()) {
+  const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,'0'), d = String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function todayTraining() { return TRAINING[new Date().getDay()]; }
+function quote() { return QUOTES[(dayNum() - 1) % QUOTES.length]; }
+function tip(cat) { const arr = TIPS[cat]; return arr[(dayNum() - 1) % arr.length]; }
+function streak() {
+  const logs = DB.allLogs(); let s = 0;
+  const today = new Date();
+  for (let i = 0; i < TOTAL_DAYS; i++) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    if (logs[dk(d)]) s++;
+    else if (i > 0) break;
+  }
+  return s;
+}
+function latestWeight() {
+  const logs = DB.allLogs();
+  const keys = Object.keys(logs).sort().reverse();
+  for (const k of keys) { if (logs[k]?.weight) return +logs[k].weight; }
+  return START_WEIGHT;
+}
+function fmtDate(d = new Date()) {
+  return d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function pct(v, max) { if (!v || !max) return 0; return Math.min(100, Math.round((v / max) * 100)); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function milestone() {
+  const d = dayNum();
+  if (d === 1) return '🚀 Eerste dag! Welkom bij je 90-dagen challenge!';
+  if (d === 7) return '🎉 1 week voltooid! Je bent op stoom!';
+  if (d === 14) return '🔥 2 weken! Gewoontes vormen zich nu.';
+  if (d === 21) return '⭐ 3 weken! Wetenschappelijk gezien ben je nu in een routine.';
+  if (d === 30) return '🏆 30 dagen! Een maand vol discipline!';
+  if (d === 45) return '💎 Halverwege! 45 van 90 dagen!';
+  if (d === 60) return '🚀 60 dagen! Je bent bijna klaar!';
+  if (d === 75) return '⚡ 75 dagen! Eindsprint!';
+  if (d === 90) return '🏅 90 DAGEN VOLTOOID! Absolute kampioen!';
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+let currentPage = 'dashboard';
+let chartInstances = {};
+
+function go(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const btns = document.querySelectorAll('.nav-btn');
+  const pages = ['dashboard','today','progress','schedule','tips'];
+  btns[pages.indexOf(page)]?.classList.add('active');
+  currentPage = page;
+  render(page);
+}
+function render(p) {
+  switch(p) {
+    case 'dashboard': renderDash(); break;
+    case 'today': renderToday(); break;
+    case 'progress': renderProgress(); break;
+    case 'schedule': renderSchedule(); break;
+    case 'tips': renderTips(); break;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER: DASHBOARD
+// ═══════════════════════════════════════════════════════
+function renderDash() {
+  const d = dayNum(), prog = (d / TOTAL_DAYS) * 100;
+  const log = DB.getLog(dk());
+  const tr = todayTraining(), q = quote(), str = streak();
+  const lw = latestWeight(), wLost = +(START_WEIGHT - lw).toFixed(1);
+  const wToGo = Math.max(0, lw - GOAL_MAX);
+  const wProg = Math.min(100, (wLost / (START_WEIGHT - GOAL_MAX)) * 100);
+  const R = 36, C = 2 * Math.PI * R, off = C - (prog / 100) * C;
+  const ms = milestone();
+
+  const el = document.getElementById('page-dashboard');
+  el.innerHTML = `
+    <div class="sh">👋 Hallo Jasper!</div>
+    <div class="sd">${fmtDate()}</div>
+
+    ${ms ? `<div class="mbadge">🎯 ${ms}</div>` : ''}
+
+    ${!log
+      ? `<div class="banner banner-warn"><span class="banner-icon">🔔</span><div class="banner-text"><strong>Vergeet niet te loggen vandaag!</strong><br>Tap op "Vandaag" om je voortgang bij te houden.</div></div>`
+      : `<div class="banner banner-ok">✅ Vandaag al gelogd — goed bezig!</div>`
+    }
+
+    <!-- Day ring + progress -->
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div class="ring-wrap">
+          <svg width="88" height="88" viewBox="0 0 88 88">
+            <circle cx="44" cy="44" r="${R}" fill="none" stroke="#30363D" stroke-width="7"/>
+            <circle cx="44" cy="44" r="${R}" fill="none" stroke="#22C55E" stroke-width="7"
+              stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"
+              stroke-linecap="round" style="transition:stroke-dashoffset 0.6s"/>
+          </svg>
+          <div class="ring-inner">
+            <div class="ring-num">${d}</div>
+            <div class="ring-sub">van 90</div>
+          </div>
+        </div>
+        <div style="flex:1">
+          <div style="font-size:0.68rem;color:var(--text-muted);margin-bottom:3px">VOORTGANG PLAN</div>
+          <div style="font-size:1.05rem;font-weight:800;margin-bottom:1px">Dag ${d} van ${TOTAL_DAYS}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:6px">${Math.round(prog)}% klaar · nog ${TOTAL_DAYS - d} dag${TOTAL_DAYS - d !== 1 ? 'en' : ''}</div>
+          <div class="pbar"><div class="pbar-fill pbar-green" style="width:${prog}%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weight -->
+    <div class="card">
+      <div class="card-title">⚖️ Gewicht</div>
+      <div class="wdisplay">
+        <span class="wbig">${lw}<span class="wsmall">kg</span></span>
+        <div>
+          <div style="color:var(--primary);font-weight:700;font-size:0.88rem">${wLost > 0 ? `↓ ${wLost} kg afgevallen` : 'Start: ' + START_WEIGHT + ' kg'}</div>
+          <div style="color:var(--text-muted);font-size:0.7rem">Doel: ${GOAL_MIN}–${GOAL_MAX} kg${wToGo > 0 ? ` · nog ${wToGo.toFixed(1)} kg` : ' · BEREIKT! 🎉'}</div>
+        </div>
+      </div>
+      <div class="pbar" style="margin-top:6px"><div class="pbar-fill pbar-green" style="width:${wProg}%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.62rem;color:var(--text-muted);margin-top:3px">
+        <span>${START_WEIGHT} kg (start)</span><span>${GOAL_MAX} kg (doel)</span>
+      </div>
+    </div>
+
+    <!-- Streak + Training today -->
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:9px;margin-bottom:11px">
+      <div class="card" style="margin:0">
+        <div class="card-title">🔥 Streak</div>
+        <div class="streak-box" style="flex-direction:column;align-items:flex-start">
+          <div style="display:flex;align-items:center;gap:5px">
+            <span style="font-size:1.4rem">🔥</span>
+            <span class="streak-n">${str}</span>
+          </div>
+          <span class="streak-l">dag${str !== 1 ? 'en' : ''} op rij<br>gelogd</span>
+        </div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="card-title">🏋️ Vandaag</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+          <span style="font-size:1.6rem">${tr.emoji}</span>
+          <div>
+            <div style="font-size:0.85rem;font-weight:700">${tr.name}</div>
+            <div style="font-size:0.62rem;color:var(--text-muted)">${tr.exercises.length} oefeningen</div>
+          </div>
+        </div>
+        ${log?.training ? `<div style="font-size:0.7rem;color:var(--primary)">✅ Training voltooid!</div>` : `<div style="font-size:0.7rem;color:var(--text-muted)">Nog niet gelogd</div>`}
+      </div>
+    </div>
+
+    <!-- Today's stats -->
+    <div class="card">
+      <div class="card-title">📊 Vandaag</div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:4px">
+            <span>🍽️ Calorieën</span><span>${log?.calories || 0} / ${KCAL_GOAL} kcal</span>
+          </div>
+          <div class="pbar"><div class="pbar-fill pbar-orange" style="width:${pct(log?.calories, KCAL_GOAL)}%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:4px">
+            <span>🥩 Eiwit</span><span>${log?.protein || 0} / ${PROT_GOAL} g</span>
+          </div>
+          <div class="pbar"><div class="pbar-fill pbar-green" style="width:${pct(log?.protein, PROT_GOAL)}%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:4px">
+            <span>👟 Stappen</span><span>${(log?.steps || 0).toLocaleString('nl-NL')} / ${STEPS_GOAL.toLocaleString('nl-NL')}</span>
+          </div>
+          <div class="pbar"><div class="pbar-fill pbar-blue" style="width:${pct(log?.steps, STEPS_GOAL)}%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:4px">
+            <span>😴 Slaap</span><span>${log?.sleep || 0} / ${SLEEP_GOAL} uur</span>
+          </div>
+          <div class="pbar"><div class="pbar-fill pbar-purple" style="width:${pct(log?.sleep, SLEEP_GOAL)}%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Motivation -->
+    <div class="card moti-card">
+      <div class="card-title" style="color:var(--primary)">✨ Quote van dag ${d}</div>
+      <div class="quote">"${q.q}"</div>
+      <div class="quote-by">— ${q.a}</div>
+    </div>
+
+    <!-- Quick log btn -->
+    <button class="btn" onclick="go('today')" style="margin-bottom:4px">📝 Log vandaag →</button>
+  `;
+  document.getElementById('hDay').textContent = `Dag ${d}`;
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER: VANDAAG (logging form)
+// ═══════════════════════════════════════════════════════
+function renderToday() {
+  const today = dk(), existing = DB.getLog(today) || {};
+  const tr = todayTraining();
+
+  document.getElementById('page-today').innerHTML = `
+    <div class="sh">📝 Vandaag Loggen</div>
+    <div class="sd">${fmtDate()}</div>
+
+    <!-- Weight -->
+    <div class="card">
+      <div class="card-title">⚖️ Ochtendgewicht</div>
+      <input type="number" class="finput" id="l-weight" placeholder="bv. 110.5" step="0.1"
+        value="${existing.weight || ''}" style="font-size:1.3rem;font-weight:800;text-align:center">
+      <div style="text-align:center;font-size:0.65rem;color:var(--text-muted);margin-top:5px">kilogram · woog je gisteren ${existing.weight ? existing.weight + ' kg' : '?'}</div>
+    </div>
+
+    <!-- Calories & Macros -->
+    <div class="card">
+      <div class="card-title">🍽️ Voeding (doel: ${KCAL_GOAL} kcal)</div>
+      <div class="fgroup">
+        <label class="flabel">Totale calorieën (kcal)</label>
+        <input type="number" class="finput" id="l-cal" placeholder="${KCAL_GOAL}" value="${existing.calories || ''}">
+      </div>
+      <div class="frow3">
+        <div class="fgroup" style="margin:0">
+          <label class="flabel" style="color:var(--primary)">Eiwit (g) · doel ${PROT_GOAL}</label>
+          <input type="number" class="finput" id="l-prot" placeholder="${PROT_GOAL}" value="${existing.protein || ''}">
+        </div>
+        <div class="fgroup" style="margin:0">
+          <label class="flabel" style="color:var(--accent)">Koolh. (g) · doel ${CARB_GOAL}</label>
+          <input type="number" class="finput" id="l-carb" placeholder="${CARB_GOAL}" value="${existing.carbs || ''}">
+        </div>
+        <div class="fgroup" style="margin:0">
+          <label class="flabel" style="color:#EC4899">Vet (g) · doel ${FAT_GOAL}</label>
+          <input type="number" class="finput" id="l-fat" placeholder="${FAT_GOAL}" value="${existing.fat || ''}">
+        </div>
+      </div>
+      <div style="margin-top:10px" id="macroProgress"></div>
+    </div>
+
+    <!-- Activity -->
+    <div class="card">
+      <div class="card-title">🏃 Activiteit</div>
+      <div class="fgroup">
+        <label class="flabel">Stappen vandaag (doel: ${STEPS_GOAL.toLocaleString('nl-NL')})</label>
+        <input type="number" class="finput" id="l-steps" placeholder="8000" value="${existing.steps || ''}">
+      </div>
+      <div class="fgroup" style="margin:0">
+        <label class="flabel">Training voltooid</label>
+        <div class="tgroup">
+          <button class="tbtn ${existing.training ? 'on' : ''}" id="t-train" onclick="tog('t-train')">
+            <span class="ti">${tr.emoji}</span>${tr.name}
+          </button>
+          <button class="tbtn ${existing.cardio ? 'on' : ''}" id="t-cardio" onclick="tog('t-cardio')">
+            <span class="ti">🫀</span>30 min cardio
+          </button>
+          <button class="tbtn ${existing.steps >= STEPS_GOAL ? 'on' : ''}" id="t-steps" onclick="tog('t-steps')">
+            <span class="ti">👟</span>8.000 stappen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sleep -->
+    <div class="card">
+      <div class="card-title">😴 Slaap (vorige nacht) · doel 7–8 uur</div>
+      <div class="fgroup">
+        <label class="flabel">Aantal uren geslapen</label>
+        <input type="number" class="finput" id="l-sleep" placeholder="7.5" step="0.5" value="${existing.sleep || ''}">
+      </div>
+      <div class="fgroup" style="margin:0">
+        <label class="flabel">Slaapkwaliteit</label>
+        <div class="tgroup">
+          ${['😫 Slecht','😐 Matig','😊 Goed','🌟 Top'].map((q,i) =>
+            `<button class="tbtn quality ${existing.sleepQ === i ? 'on' : ''}" id="sq-${i}" onclick="setSQ(${i})">${q}</button>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Energie & Gevoel -->
+    <div class="card">
+      <div class="card-title">⚡ Energie & Gevoel</div>
+      <div class="tgroup">
+        ${['🥱 Moe','😐 Oké','😊 Goed','🔥 Super'].map((q,i) =>
+          `<button class="tbtn quality ${existing.energy === i ? 'on' : ''}" id="en-${i}" onclick="setEn(${i})">${q}</button>`
+        ).join('')}
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="card">
+      <div class="card-title">📓 Notities & reflectie</div>
+      <textarea class="finput" id="l-notes" placeholder="Hoe voelde de training? Bijzonderheden in je voeding? Hoe was je dag?">${existing.notes || ''}</textarea>
+    </div>
+
+    <!-- Save -->
+    <button class="btn" onclick="saveLog()">💾 Opslaan</button>
+    <div style="height:8px"></div>
+  `;
+
+  // Live macro progress update
+  ['l-prot','l-carb','l-fat','l-cal'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', updateMacroProg);
+  });
+  updateMacroProg();
+}
+
+function updateMacroProg() {
+  const p = +document.getElementById('l-prot')?.value || 0;
+  const c = +document.getElementById('l-carb')?.value || 0;
+  const f = +document.getElementById('l-fat')?.value || 0;
+  const el = document.getElementById('macroProgress');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="mgrid">
+      <div class="mitem p">
+        <div class="mval">${p}<span style="font-size:0.65rem">g</span></div>
+        <div class="mlabel">Eiwit</div>
+        <div class="mtarget">doel: ${PROT_GOAL}g</div>
+        <div class="pbar" style="margin-top:5px"><div class="pbar-fill pbar-green" style="width:${pct(p,PROT_GOAL)}%"></div></div>
+      </div>
+      <div class="mitem k">
+        <div class="mval">${c}<span style="font-size:0.65rem">g</span></div>
+        <div class="mlabel">Koolh.</div>
+        <div class="mtarget">doel: ${CARB_GOAL}g</div>
+        <div class="pbar" style="margin-top:5px"><div class="pbar-fill pbar-orange" style="width:${pct(c,CARB_GOAL)}%"></div></div>
+      </div>
+      <div class="mitem v">
+        <div class="mval">${f}<span style="font-size:0.65rem">g</span></div>
+        <div class="mlabel">Vet</div>
+        <div class="mtarget">doel: ${FAT_GOAL}g</div>
+        <div class="pbar" style="margin-top:5px"><div class="pbar-fill" style="width:${pct(f,FAT_GOAL)}%;background:linear-gradient(90deg,#EC4899,#F9A8D4)"></div></div>
+      </div>
+    </div>
+  `;
+}
+
+let _sqSel = null, _enSel = null;
+
+function tog(id) { document.getElementById(id)?.classList.toggle('on'); }
+function setSQ(i) {
+  [0,1,2,3].forEach(j => document.getElementById('sq-' + j)?.classList.remove('on'));
+  document.getElementById('sq-' + i)?.classList.add('on');
+  _sqSel = i;
+}
+function setEn(i) {
+  [0,1,2,3].forEach(j => document.getElementById('en-' + j)?.classList.remove('on'));
+  document.getElementById('en-' + i)?.classList.add('on');
+  _enSel = i;
+}
+
+function saveLog() {
+  const existing = DB.getLog(dk()) || {};
+  const sqEl = document.querySelector('.tbtn.quality[id^="sq-"].on');
+  const enEl = document.querySelector('.tbtn.quality[id^="en-"].on');
+  const log = {
+    weight: parseFloat(document.getElementById('l-weight')?.value) || null,
+    calories: parseInt(document.getElementById('l-cal')?.value) || null,
+    protein: parseInt(document.getElementById('l-prot')?.value) || null,
+    carbs: parseInt(document.getElementById('l-carb')?.value) || null,
+    fat: parseInt(document.getElementById('l-fat')?.value) || null,
+    steps: parseInt(document.getElementById('l-steps')?.value) || null,
+    sleep: parseFloat(document.getElementById('l-sleep')?.value) || null,
+    sleepQ: sqEl ? parseInt(sqEl.id.split('-')[1]) : existing.sleepQ ?? null,
+    energy: enEl ? parseInt(enEl.id.split('-')[1]) : existing.energy ?? null,
+    training: document.getElementById('t-train')?.classList.contains('on') || false,
+    cardio: document.getElementById('t-cardio')?.classList.contains('on') || false,
+    notes: document.getElementById('l-notes')?.value || '',
+    savedAt: new Date().toISOString(),
+  };
+  DB.saveLog(dk(), log);
+  toast('✅ Opgeslagen!');
+  if (log.calories > KCAL_GOAL * 1.15) toast('⚠️ Calorieën boven doel!');
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER: VOORTGANG
+// ═══════════════════════════════════════════════════════
+function renderProgress() {
+  const allLogs = DB.allLogs();
+  const sKeys = Object.keys(allLogs).sort();
+  const d = dayNum();
+
+  const wLogs = sKeys.filter(k => allLogs[k].weight).map(k => ({ x: k, y: +allLogs[k].weight }));
+  const cLogs = sKeys.filter(k => allLogs[k].calories).map(k => ({ x: k, y: +allLogs[k].calories }));
+
+  const totalLogged = sKeys.length;
+  const totalTrain = sKeys.filter(k => allLogs[k].training).length;
+  const totalCardio = sKeys.filter(k => allLogs[k].cardio).length;
+  const avgCal = cLogs.length ? Math.round(cLogs.reduce((a,b) => a + b.y, 0) / cLogs.length) : 0;
+  const sleepArr = sKeys.map(k => allLogs[k].sleep).filter(Boolean);
+  const avgSleep = sleepArr.length ? (sleepArr.reduce((a,b) => a+b,0) / sleepArr.length).toFixed(1) : '–';
+  const protArr = sKeys.map(k => allLogs[k].protein).filter(Boolean);
+  const avgProt = protArr.length ? Math.round(protArr.reduce((a,b) => a+b,0) / protArr.length) : 0;
+
+  // Weight change
+  const lw = latestWeight();
+  const wLost = +(START_WEIGHT - lw).toFixed(1);
+  const weeklyRate = totalLogged > 0 ? +(wLost / (totalLogged / 7)).toFixed(2) : 0;
+
+  document.getElementById('page-progress').innerHTML = `
+    <div class="sh">📊 Voortgang</div>
+    <div class="sd">${totalLogged} gelogde dag${totalLogged !== 1 ? 'en' : ''} van dag ${d}</div>
+
+    <!-- Summary stats -->
+    <div class="sgrid" style="margin-bottom:11px">
+      <div class="sitem"><div class="sval">${totalLogged}</div><div class="slabel">📅 Dagen gelogd</div></div>
+      <div class="sitem"><div class="sval">${totalTrain}</div><div class="slabel">🏋️ Trainingen</div></div>
+      <div class="sitem"><div class="sval">${avgCal || '–'}</div><div class="slabel">🍽️ Gem. kcal/dag</div></div>
+      <div class="sitem"><div class="sval">${avgSleep}</div><div class="slabel">😴 Gem. slaap (u)</div></div>
+    </div>
+    <div class="sgrid sgrid-3" style="margin-bottom:11px">
+      <div class="sitem"><div class="sval" style="color:var(--danger)">${wLost > 0 ? wLost : 0}<span class="sunit">kg</span></div><div class="slabel">Afgevallen</div></div>
+      <div class="sitem"><div class="sval">${weeklyRate > 0 ? weeklyRate : '–'}<span class="sunit">kg/w</span></div><div class="slabel">Tempo</div></div>
+      <div class="sitem"><div class="sval">${avgProt || '–'}<span class="sunit">g</span></div><div class="slabel">Gem. eiwit</div></div>
+    </div>
+
+    <!-- Weight chart -->
+    <div class="card">
+      <div class="card-title">⚖️ Gewicht over tijd</div>
+      ${wLogs.length >= 2 ? `<div class="chart-wrap"><canvas id="wChart"></canvas></div>` : `<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:0.82rem">📝 Log minimaal 2 dagen je gewicht om de grafiek te zien</div>`}
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:0.72rem;color:var(--text-muted)">
+        <span>Start: <b style="color:var(--text)">${START_WEIGHT} kg</b></span>
+        <span>Huidig: <b style="color:var(--primary)">${lw} kg</b></span>
+        <span>Doel: <b style="color:var(--text)">${GOAL_MIN}–${GOAL_MAX} kg</b></span>
+      </div>
+    </div>
+
+    <!-- Calorie chart -->
+    <div class="card">
+      <div class="card-title">🍽️ Calorieën per dag</div>
+      ${cLogs.length >= 2 ? `<div class="chart-wrap"><canvas id="cChart"></canvas></div>` : `<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:0.82rem">📝 Log meer dagen om je calorie-grafiek te zien</div>`}
+    </div>
+
+    <!-- Training calendar (last 30 days) -->
+    <div class="card">
+      <div class="card-title">📅 Trainingskalender – laatste 30 dagen</div>
+      <div class="caldots" id="calDots"></div>
+      <div style="display:flex;gap:12px;margin-top:10px;font-size:0.68rem;flex-wrap:wrap">
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--primary);border-radius:3px;margin-right:3px"></span>Training</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:rgba(139,92,246,0.3);border-radius:3px;margin-right:3px"></span>Rust</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--secondary);border-radius:3px;margin-right:3px"></span>Vandaag</span>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="card">
+      <div class="card-title">📤 Data exporteren</div>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:11px">Download al jouw gelogde data als JSON-bestand voor backup.</p>
+      <button class="btn btn-sec" onclick="exportData()">⬇️ Download data (JSON)</button>
+    </div>
+  `;
+
+  // Calendar dots
+  const calEl = document.getElementById('calDots');
+  if (calEl) {
+    const today = new Date();
+    for (let i = 29; i >= 0; i--) {
+      const d2 = new Date(today); d2.setDate(d2.getDate() - i);
+      const key = dk(d2), log = allLogs[key], isToday = i === 0;
+      const tr = TRAINING[d2.getDay()];
+      const dot = document.createElement('div');
+      dot.className = 'cdot' + (isToday ? ' today' : log?.training ? ' done' : tr?.isRest ? ' rest' : '');
+      dot.title = d2.toLocaleDateString('nl-NL') + (log?.training ? ' ✓ Training' : tr?.isRest ? ' Rustdag' : '');
+      dot.textContent = d2.getDate();
+      calEl.appendChild(dot);
+    }
+  }
+
+  // Charts
+  if (wLogs.length >= 2) {
+    const ctx = document.getElementById('wChart')?.getContext('2d');
+    if (ctx) {
+      if (chartInstances.w) chartInstances.w.destroy();
+      chartInstances.w = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: wLogs.map(l => { const d = new Date(l.x); return `${d.getDate()}/${d.getMonth()+1}`; }),
+          datasets: [
+            { label: 'Gewicht', data: wLogs.map(l => l.y), borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.1)', fill: true, tension: 0.4, pointBackgroundColor: '#22C55E', pointRadius: 4 },
+            { label: 'Doel (max)', data: wLogs.map(() => GOAL_MAX), borderColor: '#F97316', borderDash: [5,4], pointRadius: 0, borderWidth: 1.5 },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y + ' kg' } } },
+          scales: {
+            x: { ticks: { color: '#8B949E', font: { size: 10 } }, grid: { color: '#30363D' } },
+            y: { ticks: { color: '#8B949E', font: { size: 10 }, callback: v => v + 'kg' }, grid: { color: '#30363D' }, suggestedMin: GOAL_MIN - 2, suggestedMax: START_WEIGHT + 2 }
+          }
+        }
+      });
+    }
+  }
+
+  if (cLogs.length >= 2) {
+    const ctx2 = document.getElementById('cChart')?.getContext('2d');
+    if (ctx2) {
+      if (chartInstances.c) chartInstances.c.destroy();
+      chartInstances.c = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: cLogs.map(l => { const d = new Date(l.x); return `${d.getDate()}/${d.getMonth()+1}`; }),
+          datasets: [
+            { label: 'Calorieën', data: cLogs.map(l => l.y), backgroundColor: cLogs.map(l => l.y > KCAL_GOAL * 1.1 ? 'rgba(239,68,68,0.7)' : 'rgba(249,115,22,0.7)'), borderRadius: 4 },
+            { label: 'Doel', data: cLogs.map(() => KCAL_GOAL), type: 'line', borderColor: '#22C55E', borderDash: [5,4], pointRadius: 0, borderWidth: 1.5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#8B949E', font: { size: 10 } }, grid: { color: '#30363D' } },
+            y: { ticks: { color: '#8B949E', font: { size: 10 } }, grid: { color: '#30363D' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+  }
+}
+
+function exportData() {
+  const data = DB.get();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `90dagen-tracker-${dk()}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast('📥 Data geëxporteerd!');
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER: SCHEMA
+// ═══════════════════════════════════════════════════════
+function renderSchedule() {
+  const todayDow = new Date().getDay();
+  const dayNames = ['Zo','Ma','Di','Wo','Do','Vr','Za'];
+  const weekOrder = [1,2,3,4,5,6,0]; // ma-zo
+
+  document.getElementById('page-schedule').innerHTML = `
+    <div class="sh">🗓️ Schema</div>
+    <div class="sd">Trainings- & voedingsplan</div>
+
+    <!-- Week overview grid -->
+    <div class="card">
+      <div class="card-title">📅 Week overzicht</div>
+      <div class="wgrid">
+        ${weekOrder.map(dow => {
+          const t = TRAINING[dow];
+          return `<div class="wday ${dow === todayDow ? 'today' : ''}">
+            <div class="dn">${dayNames[dow]}</div>
+            <div class="de">${t.emoji}</div>
+            <div class="dt">${t.name.split(' ')[0]}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Today's full training -->
+    <div class="card" style="border-color:${TRAINING[todayDow].color}">
+      <div class="card-title">💪 Vandaag: ${TRAINING[todayDow].name}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:11px">
+        <span style="font-size:1.8rem">${TRAINING[todayDow].emoji}</span>
+        <div>
+          <div class="tname">${TRAINING[todayDow].name}</div>
+          <div class="tsub">${TRAINING[todayDow].desc}</div>
+        </div>
+      </div>
+      <ul class="ex-list">
+        ${TRAINING[todayDow].exercises.map(ex => `<li class="ex-item"><span>${ex.n}</span><span class="ex-sets">${ex.s}</span></li>`).join('')}
+      </ul>
+    </div>
+
+    <!-- All training days detail -->
+    <div class="card">
+      <div class="card-title">🏋️ Compleet trainingsschema</div>
+      ${[2,4,5,6,0].map(dow => `
+        <div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+          <div style="font-weight:700;color:${TRAINING[dow].color};margin-bottom:8px;font-size:0.9rem">
+            ${TRAINING[dow].emoji} ${['Zondag','Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag'][dow]} — ${TRAINING[dow].name}
+          </div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:8px">${TRAINING[dow].desc}</div>
+          <ul class="ex-list">
+            ${TRAINING[dow].exercises.map(ex => `<li class="ex-item"><span>${ex.n}</span><span class="ex-sets">${ex.s}</span></li>`).join('')}
+          </ul>
+        </div>
+      `).join('')}
+      <div style="font-size:0.78rem;font-weight:700;color:var(--purple);margin-bottom:8px">🚶 Maandag & Woensdag — Rust + Wandelen</div>
+      <div style="font-size:0.73rem;color:var(--text-muted)">Actief herstel: minstens 8.000 stappen + stretching. Geen gym, wel bewegen.</div>
+    </div>
+
+    <!-- Macro targets -->
+    <div class="card">
+      <div class="card-title">🎯 Dagelijkse macro-doelen</div>
+      <div class="mgrid">
+        <div class="mitem p">
+          <div class="mval">${PROT_GOAL}<span style="font-size:0.65rem">g</span></div>
+          <div class="mlabel">Eiwit</div>
+        </div>
+        <div class="mitem k">
+          <div class="mval">${CARB_GOAL}<span style="font-size:0.65rem">g</span></div>
+          <div class="mlabel">Koolhydraten</div>
+        </div>
+        <div class="mitem v">
+          <div class="mval">${FAT_GOAL}<span style="font-size:0.65rem">g</span></div>
+          <div class="mlabel">Vet</div>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:10px;font-size:0.78rem;color:var(--text-muted)">Totaal: <b style="color:var(--text)">${KCAL_GOAL} kcal/dag</b></div>
+    </div>
+
+    <!-- Nutrition structure -->
+    <div class="card">
+      <div class="card-title">🍽️ Voedingsstructuur per dag</div>
+      <table class="ntable">
+        <tr><td>🌅</td><td><div class="meal-name">Ontbijt</div><div class="meal-detail">Eiwitshake + appel</div></td><td>~400 kcal</td></tr>
+        <tr><td>☀️</td><td><div class="meal-name">Lunch</div><div class="meal-detail">Skyr + blauwe bessen + noten (30g)</div></td><td>~450 kcal</td></tr>
+        <tr><td>🍌</td><td><div class="meal-name">Snack</div><div class="meal-detail">Kwark + fruit</div></td><td>~200 kcal</td></tr>
+        <tr><td>🍽️</td><td><div class="meal-name">Avondeten</div><div class="meal-detail">200g kipfilet/vis + 300g groenten + 200g aardappels</div></td><td>~700 kcal</td></tr>
+        <tr><td>🌙</td><td><div class="meal-name">Avondsnack</div><div class="meal-detail">Kwark/Skyr + pindakaas (15g)</div></td><td>~250 kcal</td></tr>
+      </table>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:0.72rem;color:var(--text-muted)">
+        💡 Tip: Varieer de eiwitbron (kip, vis, kwark, eieren) voor volledige aminozuurprofiel.
+      </div>
+    </div>
+
+    <!-- OKRs -->
+    <div class="card">
+      <div class="card-title">🎯 OKR's – jouw doelstellingen</div>
+      <div class="okr">
+        <div class="okr-title" style="color:var(--primary)">⚖️ OKR 1 – Gewicht</div>
+        <div class="okr-text">111 kg → 100–105 kg · gemiddeld 0,5–0,8 kg verlies per week</div>
+      </div>
+      <div class="okr">
+        <div class="okr-title" style="color:var(--accent)">🏋️ OKR 2 – Training</div>
+        <div class="okr-text">5× kracht/week · 30 min cardio per sessie · minstens 8.000 stappen/dag</div>
+      </div>
+      <div class="okr">
+        <div class="okr-title" style="color:var(--secondary)">🍽️ OKR 3 – Voeding</div>
+        <div class="okr-text">${KCAL_GOAL} kcal/dag · ${PROT_GOAL}g eiwit · ${CARB_GOAL}g koolhydraten · ${FAT_GOAL}g vet</div>
+      </div>
+      <div class="okr">
+        <div class="okr-title" style="color:var(--purple)">😴 OKR 4 – Herstel</div>
+        <div class="okr-text">7–8 uur slaap per nacht · rustdagen: maandag & woensdag</div>
+      </div>
+    </div>
+
+    <div style="height:8px"></div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER: TIPS
+// ═══════════════════════════════════════════════════════
+function renderTips() {
+  const d = dayNum(), tr = todayTraining(), q = quote();
+
+  document.getElementById('page-tips').innerHTML = `
+    <div class="sh">💡 Tips & Motivatie</div>
+    <div class="sd">Dagelijkse begeleiding voor dag ${d}</div>
+
+    <!-- Quote -->
+    <div class="card moti-card">
+      <div class="card-title" style="color:var(--primary)">✨ Quote van dag ${d}</div>
+      <div class="quote">"${q.q}"</div>
+      <div class="quote-by">— ${q.a}</div>
+    </div>
+
+    <!-- Today-specific tip -->
+    <div class="card" style="border-color:${tr.color}">
+      <div class="card-title">🏋️ Tip voor vandaag — ${tr.name}</div>
+      <div style="font-size:0.85rem;line-height:1.65">
+        ${tr.isRest
+          ? `<strong>Rustdag — actief herstel!</strong><br><br>
+             Je spieren groeien vandaag terwijl je herstelt van je training.<br><br>
+             ✅ Wandel minstens 8.000 stappen<br>
+             🧘 Stretch 10–15 minuten<br>
+             💧 Drink extra water<br>
+             🥩 Houd je eiwitinname hoog<br>
+             😴 Zorg voor 7–8 uur slaap`
+          : tip('training')
+        }
+      </div>
+    </div>
+
+    <!-- Cardio tip of the day -->
+    <div class="card">
+      <div class="card-title" style="color:var(--secondary)">🫀 Cardio tip van dag ${d}</div>
+      <div class="tipcard cardio" style="margin:0">${tip('cardio')}</div>
+    </div>
+
+    <!-- Nutrition tip of the day -->
+    <div class="card">
+      <div class="card-title" style="color:var(--accent)">🍽️ Voedingstip van dag ${d}</div>
+      <div class="tipcard food" style="margin:0">${tip('food')}</div>
+    </div>
+
+    <!-- Recovery tip of the day -->
+    <div class="card">
+      <div class="card-title" style="color:var(--purple)">😴 Hersteltip van dag ${d}</div>
+      <div class="tipcard rest" style="margin:0">${tip('recovery')}</div>
+    </div>
+
+    <!-- All training tips -->
+    <div class="card">
+      <div class="card-title">🏋️ Alle trainingstips</div>
+      ${TIPS.training.map(t => `<div class="tipcard">${t}</div>`).join('')}
+    </div>
+
+    <!-- All nutrition tips -->
+    <div class="card">
+      <div class="card-title">🍽️ Alle voedingstips</div>
+      ${TIPS.food.map(t => `<div class="tipcard food">${t}</div>`).join('')}
+    </div>
+
+    <!-- All recovery tips -->
+    <div class="card">
+      <div class="card-title">😴 Alle hersteltips</div>
+      ${TIPS.recovery.map(t => `<div class="tipcard rest">${t}</div>`).join('')}
+    </div>
+
+    <!-- Risks -->
+    <div class="card" style="border-color:var(--danger)">
+      <div class="card-title" style="color:var(--danger)">⚠️ Risico's & hoe ze te vermijden</div>
+      <div style="margin-bottom:10px">
+        <div style="font-weight:700;font-size:0.82rem;margin-bottom:4px">Overtraining</div>
+        <div class="tipcard warn">5 trainingsdagen per week is intensief op 47 jaar. Houd maandag en woensdag als echte rustdagen. Weekendtraining = licht.</div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-weight:700;font-size:0.82rem;margin-bottom:4px">Te groot calorietekort</div>
+        <div class="tipcard warn">Met 800–1000 kcal verbrand per training is 2000 kcal al een flink tekort. Eet ALTIJD minimaal 2000 kcal en houd eiwit hoog om spierverlies te voorkomen.</div>
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:0.82rem;margin-bottom:4px">Onvoldoende herstel</div>
+        <div class="tipcard warn">Op jouw leeftijd herstel je langzamer. Lichtere gewichten (10–15 reps) en goede slaap (7–8 uur) zijn niet optioneel — ze zijn de strategie.</div>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="card">
+      <div class="card-title">🔔 Dagelijkse herinneringen</div>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:11px">
+        Schakel browsermeldingen in om iedere avond een herinnering te ontvangen als je nog niet gelogd hebt.
+      </p>
+      <button class="btn" id="notifBtn" onclick="requestNotif()">🔔 Herinneringen inschakelen</button>
+      <div style="font-size:0.68rem;color:var(--text-muted);margin-top:8px">
+        Vereist toestemming in je browser. Werkt het best in Chrome op Android.
+      </div>
+    </div>
+
+    <div style="height:8px"></div>
+  `;
+
+  // Update notif button state
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const btn = document.getElementById('notifBtn');
+    if (btn) { btn.textContent = '✅ Herinneringen ingeschakeld'; btn.disabled = true; }
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════════════
+function requestNotif() {
+  if (!('Notification' in window)) { toast('⚠️ Browser ondersteunt geen meldingen'); return; }
+  Notification.requestPermission().then(p => {
+    if (p === 'granted') {
+      toast('🔔 Meldingen ingeschakeld!');
+      const btn = document.getElementById('notifBtn');
+      if (btn) { btn.textContent = '✅ Herinneringen ingeschakeld'; btn.disabled = true; }
+      // Show welcome notification
+      new Notification('💪 90 Dagen Challenge', {
+        body: quote().q,
+        tag: '90dagen-welcome'
+      });
+      scheduleEveningReminder();
+    } else {
+      toast('⚠️ Toestemming geweigerd in browser');
+    }
+  });
+}
+
+function scheduleEveningReminder() {
+  const now = new Date();
+  const target = new Date(); target.setHours(19, 30, 0, 0);
+  const ms = target > now ? target - now : (target - now) + 86400000;
+  setTimeout(() => {
+    if (Notification.permission === 'granted' && !DB.getLog(dk())) {
+      new Notification('📝 Vergeet niet te loggen!', {
+        body: `Je hebt vandaag (dag ${dayNum()}) nog niets ingevuld. 30 seconden is genoeg!`,
+        tag: '90dagen-evening'
+      });
+    }
+    scheduleEveningReminder(); // reschedule for tomorrow
+  }, Math.min(ms, 2147483647));
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+function init() {
+  document.getElementById('hDay').textContent = `Dag ${dayNum()}`;
+  renderDash();
+
+  // Auto-schedule if notifs already granted
+  if ('Notification' in window && Notification.permission === 'granted') {
+    scheduleEveningReminder();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
